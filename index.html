@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Άσκηση 01 — ΥΚ1, Κτίριο Γ΄ | 3Δ σκηνή με primitives</title>
+  <meta name="description" content="Αναπαράσταση του ΥΚ1 (Κτίριο Γ΄, Τμήμα Τεχνών Ήχου και Εικόνας, Ιόνιο Πανεπιστήμιο) με primitives σε A-Frame. Διάταξη πάγκων σε Π.">
+  <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+  <style>
+    body { margin: 0; font-family: "Helvetica Neue", Arial, sans-serif; }
+    #load-error {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: #fff; color: #1c1f24; padding: 48px 28px;
+      font: 15px/1.65 "Helvetica Neue", Arial, sans-serif;
+    }
+    #load-error b { display: block; font-size: 19px; margin-bottom: 10px; color: #9c2c2c; }
+    #load-error code { background: #f0efe9; border-radius: 3px; padding: 1px 5px; font-size: 13.5px; }
+    #hud {
+      position: fixed; left: 14px; bottom: 14px; z-index: 999;
+      background: rgba(18,20,24,.78); color: #f2f2f2;
+      padding: 10px 14px; border-radius: 6px; font-size: 12.5px; line-height: 1.55;
+      max-width: 300px; pointer-events: none; letter-spacing: .01em;
+    }
+    #hud b { display: block; font-size: 13px; margin-bottom: 4px; letter-spacing: .04em; text-transform: uppercase; }
+    #hud kbd { background: #3a3f47; border-radius: 3px; padding: 1px 5px; font-size: 11px; font-family: inherit; }
+  </style>
+</head>
+<body>
+
+  <div id="load-error">
+    <b>Η σκηνή δεν φόρτωσε.</b>
+    Λείπει το <code>aframe.min.js</code> από τον κατάλογο και δεν υπάρχει σύνδεση στο διαδίκτυο.
+    Κατέβασε ολόκληρο τον φάκελο της άσκησης, όχι μόνο το <code>index.html</code>.
+  </div>
+
+  <div id="hud">
+    <b>ΥΚ1 · Κτίριο Γ΄</b>
+    <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> μετακίνηση<br>
+    Ποντίκι / drag: περιστροφή βλέμματος<br>
+    Κουμπί <kbd>VR</kbd> κάτω δεξιά για προβολή σε headset
+  </div>
+
+  <a-scene light="defaultLightsEnabled: false"
+             shadow="type: pcf; autoUpdate: true; enabled: true"
+             renderer="antialias: true; colorManagement: true; toneMapping: ACESFilmic; exposure: 0.85" background="color: #cfe3f2">
+
+    <a-assets>
+      <!-- Υλικά ως mixins. Η παλέτα προκύπτει από φωτογραφική τεκμηρίωση του χώρου. -->
+      <a-mixin id="m-wall"    material="color: #d6d2c8; roughness: 0.95; metalness: 0"></a-mixin>
+      <a-mixin id="m-skirt"   material="color: #ada695; roughness: 0.7"></a-mixin>
+      <a-mixin id="m-floor"   material="color: #a79e88; roughness: 0.45; metalness: 0.1"></a-mixin>
+      <a-mixin id="m-ceiling" material="color: #eae7e0; roughness: 1"></a-mixin>
+      <a-mixin id="m-desktop" material="color: #cec3a9; roughness: 0.7"></a-mixin>
+      <a-mixin id="m-wood"    material="color: #bb9459; roughness: 0.8"></a-mixin>
+      <a-mixin id="m-metal"   material="color: #79818b; roughness: 0.4; metalness: 0.7"></a-mixin>
+      <a-mixin id="m-tube"    material="color: #23262a; roughness: 0.45; metalness: 0.6"></a-mixin>
+      <a-mixin id="m-plastic" material="color: #26292e; roughness: 0.6"></a-mixin>
+      <a-mixin id="m-display" material="color: #12161c; roughness: 0.2; metalness: 0.1"></a-mixin>
+      <a-mixin id="m-chair"   material="color: #1c1f24; roughness: 0.85"></a-mixin>
+      <a-mixin id="m-curtain" material="color: #c7aa76; roughness: 1"></a-mixin>
+      <a-mixin id="m-glass"   material="color: #dfeef7; opacity: 0.3; transparent: true; roughness: 0.05; metalness: 0.2"></a-mixin>
+      <a-mixin id="m-frame"   material="color: #bcc3c9; roughness: 0.45; metalness: 0.25"></a-mixin>
+      <a-mixin id="m-appl"    material="color: #ebe9e3; roughness: 0.22; metalness: 0.05"></a-mixin>
+    </a-assets>
+
+    <!-- ============ ΦΩΤΙΣΜΟΣ ============ -->
+    <!-- Το κέλυφος ρίχνει σκιά, οπότε ο ήλιος μπαίνει μόνο από τα ανοίγματα.
+         Το διάχυτο φως κρατείται χαμηλά ώστε να διατηρείται η αντίθεση. -->
+    <a-entity light="type: ambient; color: #ccd6e2; intensity: 0.22"></a-entity>
+    <a-entity light="type: hemisphere; color: #eef2f6; groundColor: #9d947e; intensity: 0.18"></a-entity>
+    <a-entity light="type: directional; color: #fff2d4; intensity: 0.85; castShadow: true;
+                     shadowMapWidth: 2048; shadowMapHeight: 2048; shadowBias: -0.0006;
+                     shadowCameraLeft: -6; shadowCameraRight: 6;
+                     shadowCameraTop: 6; shadowCameraBottom: -6"
+              position="8 4.5 1.5"></a-entity>
+    <a-entity light="type: point; color: #eaf0fb; intensity: 9; distance: 7; decay: 1" position="-1.7 2.42 -1.2"></a-entity>
+    <a-entity light="type: point; color: #eaf0fb; intensity: 9; distance: 7; decay: 1" position="1.6 2.42 1.2"></a-entity>
+
+    <!-- ============ ΚΕΛΥΦΟΣ ΑΙΘΟΥΣΑΣ (7 x 6 x 2.9 m) ============ -->
+    <a-plane mixin="m-floor" position="0 0 0" rotation="-90 0 0" width="7" height="6" shadow="receive: true"></a-plane>
+    <a-box mixin="m-ceiling" position="0 2.95 0" width="7" height="0.1" depth="6" shadow="cast: true; receive: true"></a-box>
+
+    <!-- Σοβατεπί: γραμμή στη συμβολή τοίχου και δαπέδου -->
+    <a-box mixin="m-skirt" position="0 0.05 2.985" width="7" height="0.1" depth="0.03"></a-box>
+    <a-box mixin="m-skirt" position="-3.485 0.05 0" width="0.03" height="0.1" depth="6"></a-box>
+    <a-box mixin="m-skirt" position="3.485 0.05 0" width="0.03" height="0.1" depth="6"></a-box>
+    <a-box mixin="m-skirt" position="-3.35 0.05 -2.985" width="0.3" height="0.1" depth="0.03"></a-box>
+    <a-box mixin="m-skirt" position="0.6 0.05 -2.985" width="5.8" height="0.1" depth="0.03"></a-box>
+
+    <!-- Πίσω τοίχος (z = +3) -->
+    <a-box mixin="m-wall" position="0 1.45 3.075" width="7.15" height="2.9" depth="0.15" shadow="cast: true; receive: true"></a-box>
+    <!-- Αριστερός τοίχος (x = -3.5), συμπαγής -->
+    <a-box mixin="m-wall" position="-3.575 1.45 0" width="0.15" height="2.9" depth="6.15" shadow="cast: true; receive: true"></a-box>
+
+    <!-- Μπροστινός τοίχος (z = -3) με άνοιγμα θύρας στην αριστερή γωνία -->
+    <a-box mixin="m-wall" position="-3.3875 1.45 -3.075" width="0.375" height="2.9" depth="0.15" shadow="cast: true; receive: true"></a-box>
+    <a-box mixin="m-wall" position="0.6375 1.45 -3.075" width="5.875" height="2.9" depth="0.15" shadow="cast: true; receive: true"></a-box>
+    <a-box mixin="m-wall" position="-2.75 2.5 -3.075" width="0.9" height="0.8" depth="0.15" shadow="cast: true; receive: true"></a-box>
+    <!-- Θύρα, ανοιχτή προς τα έξω -->
+    <a-box mixin="m-frame" position="-2.75 2.14 -2.99" width="1.02" height="0.08" depth="0.06"></a-box>
+    <a-box mixin="m-frame" position="-3.24 1.05 -2.99" width="0.07" height="2.1" depth="0.06"></a-box>
+    <a-box mixin="m-frame" position="-2.26 1.05 -2.99" width="0.07" height="2.1" depth="0.06"></a-box>
+    <a-box material="color: #e4e0d6; roughness: 0.6" position="-3.18 1.0 -3.42" rotation="0 72 0" width="0.88" height="2.0" depth="0.05" shadow="cast: true"></a-box>
+    <a-plane material="color: #cfdae2" position="-2.75 1.0 -3.14" width="0.88" height="2.0"></a-plane>
+
+    <!-- Δεξιός τοίχος (x = +3.5) με δύο παράθυρα -->
+    <a-box mixin="m-wall" position="3.575 0.5 0" width="0.15" height="1.0" depth="6.15" shadow="cast: true; receive: true"></a-box>
+    <a-box mixin="m-wall" position="3.575 2.6 0" width="0.15" height="0.6" depth="6.15" shadow="cast: true; receive: true"></a-box>
+    <a-box mixin="m-wall" position="3.575 1.65 -2.55" width="0.15" height="1.3" depth="0.9" shadow="cast: true; receive: true"></a-box>
+    <a-box mixin="m-wall" position="3.575 1.65 0" width="0.15" height="1.3" depth="1.4" shadow="cast: true; receive: true"></a-box>
+    <a-box mixin="m-wall" position="3.575 1.65 2.55" width="0.15" height="1.3" depth="0.9" shadow="cast: true; receive: true"></a-box>
+
+    <!-- Υαλοπίνακες + κάσες -->
+    <a-plane mixin="m-glass" position="3.5 1.65 -1.4" rotation="0 -90 0" width="1.4" height="1.3" shadow="cast: false"></a-plane>
+    <a-plane mixin="m-glass" position="3.5 1.65 1.4"  rotation="0 -90 0" width="1.4" height="1.3" shadow="cast: false"></a-plane>
+    <a-box mixin="m-frame" position="3.52 1.65 -1.4" width="0.05" height="1.3" depth="0.06"></a-box>
+    <a-box mixin="m-frame" position="3.52 1.65 1.4"  width="0.05" height="1.3" depth="0.06"></a-box>
+    <a-box mixin="m-frame" position="3.52 2.3 -1.4" width="0.05" height="0.06" depth="1.4"></a-box>
+    <a-box mixin="m-frame" position="3.52 2.3 1.4"  width="0.05" height="0.06" depth="1.4"></a-box>
+    <a-box mixin="m-wall" position="3.4 1.0 0" width="0.32" height="0.06" depth="6" shadow="cast: true; receive: true"></a-box>
+
+    <!-- Κουρτινόξυλο και κουρτίνες -->
+    <a-cylinder mixin="m-frame" position="3.34 2.48 0" rotation="90 0 0" radius="0.014" height="5.7"></a-cylinder>
+    <a-box mixin="m-curtain" position="3.30 1.55 -2.15" width="0.11" height="1.78" depth="0.5" shadow="cast: true"></a-box>
+    <a-box mixin="m-curtain" position="3.30 1.55 -0.72" width="0.11" height="1.78" depth="0.5" shadow="cast: true"></a-box>
+    <a-box mixin="m-curtain" position="3.30 1.55 0.72"  width="0.11" height="1.78" depth="0.5" shadow="cast: true"></a-box>
+    <a-box mixin="m-curtain" position="3.30 1.55 2.15"  width="0.11" height="1.78" depth="0.5" shadow="cast: true"></a-box>
+
+    <!-- Θερμαντικό σώμα στη μεσοτοιχία των παραθύρων -->
+    <a-box mixin="m-appl" position="3.44 1.4 0" width="0.1" height="0.6" depth="0.9" shadow="cast: true"></a-box>
+    <a-box mixin="m-metal" position="3.48 1.03 0" width="0.03" height="0.1" depth="0.06"></a-box>
+
+    <!-- Κλιματιστικά -->
+    <a-box mixin="m-appl" position="1.6 2.52 -2.9" width="0.85" height="0.28" depth="0.22" shadow="cast: true"></a-box>
+    <a-box mixin="m-metal" position="1.6 2.39 -2.86" width="0.75" height="0.03" depth="0.15"></a-box>
+    <a-box mixin="m-appl" position="3.4 2.52 2.3" width="0.22" height="0.28" depth="0.85" shadow="cast: true"></a-box>
+    <a-box mixin="m-metal" position="3.36 2.39 2.3" width="0.15" height="0.03" depth="0.75"></a-box>
+
+    <!-- Επιφάνεια προβολής στον μπροστινό τοίχο -->
+    <a-plane material="color: #f2efe7; roughness: 1" position="0.7 1.75 -2.99" width="2.2" height="1.4"></a-plane>
+    <!-- Πίνακας ρευματοδοτών / δικτύου -->
+    <a-box material="color: #c8c4ba; roughness: 0.7" position="2.7 1.5 -2.94" width="0.3" height="0.3" depth="0.06"></a-box>
+    <!-- Καναλέτα καλωδίων -->
+    <a-box material="color: #cdc9c0" position="0.6 0.12 -2.95" width="5.8" height="0.1" depth="0.08"></a-box>
+
+    <!-- Φωτιστικά οροφής, γραμμικά -->
+    <a-box material="color: #f6f4ea; roughness: 0.3" position="-1.7 2.83 -1.2" width="0.26" height="0.07" depth="1.3"></a-box>
+    <a-box material="color: #f6f4ea; roughness: 0.3" position="-1.7 2.83 1.1" width="0.26" height="0.07" depth="1.3"></a-box>
+    <a-box material="color: #f6f4ea; roughness: 0.3" position="0.5 2.83 -1.2" width="0.26" height="0.07" depth="1.3"></a-box>
+    <a-box material="color: #f6f4ea; roughness: 0.3" position="0.5 2.83 1.1" width="0.26" height="0.07" depth="1.3"></a-box>
+    <a-box material="color: #f6f4ea; roughness: 0.3" position="2.4 2.83 -1.2" width="0.26" height="0.07" depth="1.3"></a-box>
+    <a-box material="color: #f6f4ea; roughness: 0.3" position="2.4 2.83 1.1" width="0.26" height="0.07" depth="1.3"></a-box>
+
+    <!-- Προβολέας οροφής με βραχίονα ανάρτησης -->
+    <a-cylinder mixin="m-metal" position="0.7 2.74 -1.3" radius="0.03" height="0.32"></a-cylinder>
+    <a-box mixin="m-metal" position="0.7 2.57 -1.3" width="0.28" height="0.03" depth="0.22"></a-box>
+    <a-box mixin="m-appl" position="0.7 2.48 -1.3" width="0.32" height="0.15" depth="0.28" shadow="cast: true"></a-box>
+    <a-cylinder mixin="m-display" position="0.7 2.48 -1.45" rotation="90 0 0" radius="0.045" height="0.04"></a-cylinder>
+
+    <!-- ============================================================
+         ΠΑΓΚΟΙ ΣΕ ΔΙΑΤΑΞΗ Π
+         Το άνοιγμα του Π κοιτάζει τον τοίχο της θύρας / προβολής (z = -3).
+         13 θέσεις εργασίας: 4 αριστερά, 5 πίσω, 4 δεξιά.
+         ============================================================ -->
+
+    <!-- ---- ΑΡΙΣΤΕΡΟ ΣΚΕΛΟΣ (x = -3.1) ---- -->
+    <a-box mixin="m-desktop" position="-3.1 0.74 -0.2" width="0.75" height="0.05" depth="4.8" shadow="cast: true; receive: true"></a-box>
+    <a-box mixin="m-metal" position="-3.1 0.4 -2.5" width="0.7" height="0.68" depth="0.05"></a-box>
+    <a-box mixin="m-metal" position="-3.1 0.4 -0.2" width="0.7" height="0.68" depth="0.05"></a-box>
+    <a-box mixin="m-metal" position="-3.1 0.4 2.1" width="0.7" height="0.68" depth="0.05"></a-box>
+    <a-box mixin="m-metal" position="-3.1 0.68 -0.2" width="0.06" height="0.06" depth="4.7"></a-box>
+
+    <a-entity position="-3.1 0 -2.3" rotation="0 90 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.78">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity position="-3.1 0 -1.15" rotation="0 90 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.8" rotation="0 -14 0">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity position="-3.1 0 0" rotation="0 90 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.78">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity position="-3.1 0 1.15" rotation="0 90 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.82" rotation="0 18 0">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- ---- ΠΙΣΩ ΣΚΕΛΟΣ (z = +2.6) ---- -->
+    <a-box mixin="m-desktop" position="0.375 0.74 2.6" width="6.15" height="0.05" depth="0.75" shadow="cast: true; receive: true"></a-box>
+    <a-box mixin="m-metal" position="-2.6 0.4 2.6" width="0.05" height="0.68" depth="0.7"></a-box>
+    <a-box mixin="m-metal" position="0.375 0.4 2.6" width="0.05" height="0.68" depth="0.7"></a-box>
+    <a-box mixin="m-metal" position="3.35 0.4 2.6" width="0.05" height="0.68" depth="0.7"></a-box>
+    <a-box mixin="m-metal" position="0.375 0.68 2.6" width="6.05" height="0.06" depth="0.06"></a-box>
+
+    <a-entity position="-2.2 0 2.6" rotation="0 180 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.78">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity position="-1.05 0 2.6" rotation="0 180 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.81" rotation="0 -16 0">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity position="0.1 0 2.6" rotation="0 180 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.78">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity position="1.25 0 2.6" rotation="0 180 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.79" rotation="0 12 0">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity position="2.4 0 2.6" rotation="0 180 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.78" rotation="0 -10 0">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- ---- ΔΕΞΙ ΣΚΕΛΟΣ (x = +3.05), κάτω από τα παράθυρα ---- -->
+    <a-box mixin="m-desktop" position="3.05 0.74 -0.2" width="0.75" height="0.05" depth="4.8" shadow="cast: true; receive: true"></a-box>
+    <a-box mixin="m-metal" position="3.05 0.4 -2.5" width="0.7" height="0.68" depth="0.05"></a-box>
+    <a-box mixin="m-metal" position="3.05 0.4 -0.2" width="0.7" height="0.68" depth="0.05"></a-box>
+    <a-box mixin="m-metal" position="3.05 0.4 2.1" width="0.7" height="0.68" depth="0.05"></a-box>
+    <a-box mixin="m-metal" position="3.05 0.68 -0.2" width="0.06" height="0.06" depth="4.7"></a-box>
+
+    <a-entity position="3.05 0 -2.3" rotation="0 -90 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.78">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity position="3.05 0 -1.15" rotation="0 -90 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.81" rotation="0 15 0">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity position="3.05 0 0" rotation="0 -90 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.78">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity position="3.05 0 1.15" rotation="0 -90 0">
+      <a-cylinder mixin="m-plastic" position="0 0.775 -0.14" radius="0.1" height="0.02"></a-cylinder>
+      <a-box mixin="m-plastic" position="0 0.87 -0.14" width="0.05" height="0.19" depth="0.05"></a-box>
+      <a-box mixin="m-plastic" position="0 1.08 -0.14" width="0.55" height="0.34" depth="0.03" shadow="cast: true"></a-box>
+      <a-plane mixin="m-display" position="0 1.08 -0.12" width="0.51" height="0.3"></a-plane>
+      <a-box mixin="m-plastic" position="0 0.775 0.14" width="0.42" height="0.02" depth="0.14"></a-box>
+      <a-sphere mixin="m-plastic" position="0.3 0.785 0.14" radius="0.035" scale="1 0.6 1.4"></a-sphere>
+      <a-box mixin="m-plastic" position="-0.26 0.21 -0.16" width="0.18" height="0.42" depth="0.42" shadow="cast: true"></a-box>
+      <a-entity position="0 0 0.82" rotation="0 -20 0">
+        <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+        <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+        <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+        <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+        <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- ============ ΚΕΝΤΡΙΚΑ ΤΡΑΠΕΖΙΑ (ξύλινα, στο άνοιγμα του Π) ============ -->
+    <a-box mixin="m-wood" position="-0.5 0.73 -1.7" width="1.5" height="0.05" depth="0.7" shadow="cast: true; receive: true"></a-box>
+    <a-box mixin="m-wood" position="-0.5 0.73 -0.95" width="1.5" height="0.05" depth="0.7" shadow="cast: true; receive: true"></a-box>
+    <a-cylinder mixin="m-metal" position="-1.17 0.36 -1.95" radius="0.025" height="0.7"></a-cylinder>
+    <a-cylinder mixin="m-metal" position="0.17 0.36 -1.95" radius="0.025" height="0.7"></a-cylinder>
+    <a-cylinder mixin="m-metal" position="-1.17 0.36 -0.7" radius="0.025" height="0.7"></a-cylinder>
+    <a-cylinder mixin="m-metal" position="0.17 0.36 -0.7" radius="0.025" height="0.7"></a-cylinder>
+    <a-box mixin="m-metal" position="-0.5 0.68 -1.95" width="1.4" height="0.05" depth="0.05"></a-box>
+    <a-box mixin="m-metal" position="-0.5 0.68 -0.7" width="1.4" height="0.05" depth="0.05"></a-box>
+
+    <!-- Ελεύθερες καρέκλες γύρω από τα τραπέζια -->
+    <a-entity position="-1.62 0 -1.75" rotation="0 -78 0">
+      <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+      <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+      <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+      <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+      <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+    </a-entity>
+    <a-entity position="-1.62 0 -0.9" rotation="0 -96 0">
+      <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+      <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+      <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+      <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+      <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+    </a-entity>
+    <a-entity position="-0.8 0 -2.35" rotation="0 -6 0">
+      <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+      <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+      <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+      <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+      <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+    </a-entity>
+    <a-entity position="-0.1 0 -2.35" rotation="0 16 0">
+      <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+      <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+      <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+      <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+      <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+    </a-entity>
+    <a-entity position="0.62 0 -1.35" rotation="0 94 0">
+      <a-box mixin="m-chair" position="0 0.44 0" width="0.44" height="0.07" depth="0.42" shadow="cast: true"></a-box>
+      <a-box mixin="m-chair" position="0 0.76 0.21" rotation="-10 0 0" width="0.42" height="0.36" depth="0.06" shadow="cast: true"></a-box>
+      <a-cylinder mixin="m-tube" position="-0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.585 0.20" rotation="-10 0 0" radius="0.015" height="0.34"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="-0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.21 -0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="-0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-cylinder mixin="m-tube" position="0.19 0.21 0.18" radius="0.016" height="0.42"></a-cylinder>
+      <a-box mixin="m-tube" position="-0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+      <a-box mixin="m-tube" position="0.19 0.13 0" width="0.02" height="0.02" depth="0.36"></a-box>
+      <a-box mixin="m-tube" position="0 0.13 -0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+      <a-box mixin="m-tube" position="0 0.13 0.18" width="0.38" height="0.02" depth="0.02"></a-box>
+    </a-entity>
+
+    <!-- Κάδος -->
+    <a-cylinder mixin="m-metal" position="2.35 0.18 -2.72" radius="0.16" height="0.36" shadow="cast: true"></a-cylinder>
+
+    <!-- ============ ΕΞΩΤΕΡΙΚΟ ΠΕΡΙΒΑΛΛΟΝ (ορατό από τα παράθυρα) ============ -->
+    <a-plane material="color: #869466; roughness: 1" position="16 -0.05 0" rotation="-90 0 0" width="46" height="46"></a-plane>
+    <a-cylinder material="color: #6b5540" position="7 1.2 -1.6" radius="0.26" height="2.4"></a-cylinder>
+    <a-sphere material="color: #48693c" position="7 2.9 -1.6" radius="1.5"></a-sphere>
+    <a-cylinder material="color: #6b5540" position="8.2 1.1 2.0" radius="0.22" height="2.2"></a-cylinder>
+    <a-sphere material="color: #5a7d46" position="8.2 2.6 2.0" radius="1.2"></a-sphere>
+    <a-sphere material="color: #3f6136" position="10 2.1 0.2" radius="1.4"></a-sphere>
+    <a-sky color="#c3ddf0"></a-sky>
+
+    <!-- ============ ΚΑΜΕΡΑ (στο κέντρο του Π) ============ -->
+    <a-entity id="rig" position="1.1 0 0.9">
+      <a-camera position="0 1.6 0" wasd-controls="acceleration: 22" look-controls="pointerLockEnabled: false">
+        <a-cursor color="#ffffff" opacity="0.5" raycaster="far: 6"></a-cursor>
+      </a-camera>
+    </a-entity>
+
+  </a-scene>
+
+
+  <script>
+    window.addEventListener('load', function () {
+      if (!window.AFRAME || !document.querySelector('a-scene')) {
+        document.getElementById('load-error').style.display = 'block';
+      }
+    });
+  </script>
+
+</body>
+</html>
